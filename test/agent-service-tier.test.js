@@ -20,6 +20,7 @@ const agentModels = {
   openclaw: { [sol]: 'fast' },
 };
 const overrideOptions = { ...context.options, agentModels };
+const wildcardOptions = { ...context.options, agents: ['*'] };
 
 const matches = [
   ['direct request uses the immediate agent', {}, 'ultrafast'],
@@ -27,6 +28,18 @@ const matches = [
     agent: 'magpie',
     caller: { agent: 'alma' },
     model: astra,
+  }, 'priority'],
+  ['shared wildcard alongside a named agent includes an unlisted agent', {
+    agent: 'other', options: { ...wildcardOptions, agents: ['codex', '*'] },
+  }, 'ultrafast'],
+  ['shared wildcard accepts a forwarded origin without an immediate agent', {
+    agent: undefined, caller: { agent: 'other' }, model: astra, options: wildcardOptions,
+  }, 'priority'],
+  ['exact forwarded origin override takes precedence over the shared wildcard', {
+    caller: { agent: 'alma' }, options: { ...wildcardOptions, agentModels },
+  }, 'priority'],
+  ['wildcard strings in mapping keys only match literally', {
+    agent: '*', model: '*', options: { agentModels: { '*': { '*': 'fast' } } },
   }, 'priority'],
   ['explicit priority is accepted', {
     options: { agents: ['codex'], models: { [sol]: 'priority' } },
@@ -130,6 +143,45 @@ for (const [name, overrides, tier] of matches) {
 }
 
 const passthrough = [
+  ['non-Responses request with the shared wildcard', {
+    protocol: 'chat', options: wildcardOptions,
+  }],
+  ['shared wildcard with no origin agent', {
+    agent: undefined, options: wildcardOptions,
+  }],
+  ['shared wildcard with a non-string forwarded origin', {
+    caller: { agent: 42 }, options: wildcardOptions,
+  }],
+  ['shared wildcard with an empty forwarded origin', {
+    caller: { agent: '' }, options: wildcardOptions,
+  }],
+  ['shared wildcard with a listed body model and an unlisted context model', {
+    model: 'codex/gpt-6.2-Sol', options: wildcardOptions,
+  }],
+  ['shared wildcard with an inherited model rule', {
+    options: { ...wildcardOptions, models: Object.create({ [sol]: 'priority' }) },
+  }],
+  ['star in the shared model map does not match other models', {
+    options: { ...wildcardOptions, models: { '*': 'priority' } },
+  }],
+  ['star in the agent override map does not match other agents', {
+    options: { agentModels: { '*': { [sol]: 'priority' } } },
+  }],
+  ['star in the per-agent model map does not match other models', {
+    options: { agentModels: { codex: { '*': 'priority' } } },
+  }],
+  ['partial star in the shared agents list does not match other agents', {
+    options: { ...context.options, agents: ['cod*'] },
+  }],
+  ['bare star is not a shared agents array', {
+    options: { ...context.options, agents: '*' },
+  }],
+  ['explicit passthrough override blocks the shared wildcard', {
+    options: { ...wildcardOptions, agentModels: { codex: { [sol]: 'passthrough' } } },
+  }],
+  ['invalid explicit override blocks the shared wildcard', {
+    options: { ...wildcardOptions, agentModels: { codex: { [sol]: null } } },
+  }],
   ['non-Responses request', { protocol: 'chat' }],
   ['non-Responses request with an exact agent override', {
     protocol: 'chat', agent: 'alma', options: overrideOptions,

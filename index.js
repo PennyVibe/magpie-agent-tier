@@ -19,9 +19,9 @@ export function onRequest(body, ctx) {
   } else {
     const agents = options?.agents;
     const models = options?.models;
-    if (!Array.isArray(agents) || !agents.includes(agent) || !hasOwnEntry(models, ctx.model)) {
-      return;
-    }
+    if (!Array.isArray(agents)) return;
+    if (!agents.includes(agent) && !(agent !== '' && agents.includes('*'))) return;
+    if (!hasOwnEntry(models, ctx.model)) return;
     tier = models[ctx.model];
   }
 
