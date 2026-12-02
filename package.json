@@ -1,6 +1,6 @@
 {
   "name": "magpie-agent-tier",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Set the Responses service tier by agent and model in Magpie.",
   "repository": {
     "type": "git",
